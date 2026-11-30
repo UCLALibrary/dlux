@@ -213,6 +213,9 @@ __marimo__/
 # Local secrets
 *password*
 *secret*
+# But allow Helm secrets
+!secrets.yaml
+!externalsecret.yaml
 
 # Script outputs
 **/eureka_fields_report/
