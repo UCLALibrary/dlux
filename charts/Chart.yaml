@@ -2,4 +2,4 @@ apiVersion: v2
 appVersion: "0.1"
 description: Chart for DLux application
 name: dlux
-version: 1.0.0
+version: 1.0.1
