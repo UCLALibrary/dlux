@@ -9,7 +9,7 @@ and whether it uses the multi-value delimiter.
 import csv
 import json
 import sys
-from collections import defaultdict
+from dataclasses import dataclass, field
 from io import TextIOWrapper
 from pathlib import Path
 
@@ -55,82 +55,126 @@ def open_text(path: Path) -> TextIOWrapper:
     return open(path, "r", encoding="utf-8-sig", errors="replace", newline="")
 
 
+# Scans data model
+@dataclass
+class FieldStats:
+    """Aggregated metrics for each column name across the repo."""
+
+    files_with_field: int = 0
+    non_empty_values: int = 0
+    distinct_values: set[str] = field(default_factory=set)
+    max_value_length: int = 0
+    uses_delimiter: bool = False
+
+    def observe_value(self, value: str, delim: str) -> None:
+        """Fold one non-empty cell into the running stats."""
+        self.non_empty_values += 1
+        self.distinct_values.add(value)
+        self.max_value_length = max(self.max_value_length, len(value))
+        if delim in value:
+            self.uses_delimiter = True
+
+    def record_file(self) -> None:
+        self.files_with_field += 1
+
+
+@dataclass
+class FieldFileInfo:
+    """Tracks which files use each field (JSON index)."""
+
+    files: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ScanResult:
+    """The single object passed to every report writer."""
+
+    fields: dict[str, FieldStats] = field(default_factory=dict)
+    file_index: dict[str, FieldFileInfo] = field(default_factory=dict)
+
+    def record_file(self, path: Path, header: list[str]) -> None:
+        """Identifies a file's header, counting each distinct column once."""
+        seen = set()
+        for name in header:
+            if name not in self.fields:
+                self.fields[name] = FieldStats()
+                self.file_index[name] = FieldFileInfo()
+            if name not in seen:
+                self.fields[name].record_file()
+                self.file_index[name].files.append(str(path))
+                seen.add(name)
+
+    def observe_row(self, header: list[str], row: list[str], delim: str) -> None:
+        """Folds one data row into the per-field stats."""
+        for name, value in zip(header, row):
+            value = value.strip()
+            if value:
+                self.fields[name].observe_value(value, delim)
+
+    def to_report_rows(self) -> list[list[str | int]]:
+        """Rows for the CSV report, sorted by field name."""
+        return [
+            [
+                name,
+                f.files_with_field,
+                f.non_empty_values,
+                len(f.distinct_values),
+                f.max_value_length,
+                "yes" if f.uses_delimiter else "no",
+            ]
+            for name, f in sorted(self.fields.items())
+        ]
+
+    def to_file_index(self) -> dict[str, list[str]]:
+        """Mapping of field name to sorted list of files using it."""
+        return {
+            name: sorted(info.files) for name, info in sorted(self.file_index.items())
+        }
+
+
 # Scanning repo
 def find_csv_files(root: Path, scan_dirs: set[str] = SCAN_DIRS) -> list[Path]:
     """Returns all CSV files under the SCAN_DIRS constants."""
     return [
         path
-        for path in root.rglob("*.csv")
-        if path.relative_to(root).parts[0] in scan_dirs
+        for path in root.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() == ".csv"
+        and path.relative_to(root).parts[0] in scan_dirs
     ]
 
-def new_stats() -> dict:
-    """Data from scan will be collected into these accumulators."""
-    return {
-        "file_count": defaultdict(int),
-        "nonempty": defaultdict(int),
-        "uniq_vals": defaultdict(set),
-        "max_len": defaultdict(int),
-        "has_delim": defaultdict(bool),
-        "files_by_field": defaultdict(list),
-    }
 
-
-def scan_csv(path: Path, stats: dict, delim: str = DELIM) -> None:
-    """Reads a single CSV file and updates the shared stats dictionaries."""
-    file_count = stats["file_count"]
-    nonempty = stats["nonempty"]
-    uniq_vals = stats["uniq_vals"]
-    max_len = stats["max_len"]
-    has_delim = stats["has_delim"]
-    files_by_field = stats["files_by_field"]
-
+def scan_csv(path: Path, result: ScanResult, delim: str = DELIM) -> None:
+    """Scan one CSV file, recording its header and each row into 'result'."""
     with open_text(path) as f:
         reader = csv.reader(f)
         header = next(reader, None)
         if header is None:
             return  # empty file - nothing to count
-        for field in set(header):
-            files_by_field[field].append(str(path))
-            file_count[field] += 1
+        result.record_file(path, header)
         for row in reader:
-            for field, value in zip(header, row):
-                value = value.strip()
-                if not value:
-                    continue
-                nonempty[field] += 1
-                uniq_vals[field].add(value)
-                max_len[field] = max(max_len[field], len(value))
-                if delim in value:
-                    has_delim[field] = True
+            result.observe_row(header, row, delim)
 
 
-def scan_all(csv_files: list[Path], delim: str = DELIM) -> dict:
-    """Scans CSV files and returns aggregated stats.
+def scan_all(csv_files: list[Path], delim: str = DELIM) -> ScanResult:
+    """Scans CSV files and returns the aggregated result.
 
-    This is the single home for scan policy: the progress message,
-    the per-file loop, and error handling all live here.
+    Everything about scan policy lives here: the progress message,
+    the per-file loop, and error handling.
     """
-    stats = new_stats()
+    result = ScanResult()
     print(f"\nScanning {len(csv_files)} csv files", file=sys.stderr)
     for path in csv_files:
         try:
-            scan_csv(path, stats, delim=delim)
+            scan_csv(path, result, delim=delim)
         except Exception as e:
             print(f"[error] {path}: {e}", file=sys.stderr)
-    return stats
+    return result
 
 
 # Reports
-def write_field_report(stats: dict, out_path: Path) -> None:
+def write_field_report(result: ScanResult, out_path: Path) -> None:
     """Writes the CSV field report to out_path."""
-    file_count = stats["file_count"]
-    nonempty = stats["nonempty"]
-    uniq_vals = stats["uniq_vals"]
-    max_len = stats["max_len"]
-    has_delim = stats["has_delim"]
-    sorted_fields = sorted(file_count)
-
     with open(out_path, "w", newline="", encoding="utf-8") as report:
         writer = csv.writer(report)
         writer.writerow(
@@ -143,42 +187,27 @@ def write_field_report(stats: dict, out_path: Path) -> None:
                 "uses_delimiter",
             ]
         )
-        for field in sorted_fields:
-            writer.writerow(
-                [
-                    field,
-                    file_count[field],
-                    nonempty[field],
-                    len(uniq_vals[field]),
-                    max_len[field],
-                    "yes" if has_delim[field] else "no",
-                ]
-            )
+        writer.writerows(result.to_report_rows())
 
 
-def write_file_index(stats: dict, out_path: Path) -> None:
+def write_file_index(result: ScanResult, out_path: Path) -> None:
     """Writes the JSON file mapping each field to the files that use it."""
-    sorted_fields = sorted(stats["file_count"])
     with open(out_path, "w", encoding="utf-8") as json_file:
-        json.dump(
-            {field: sorted(stats["files_by_field"][field]) for field in sorted_fields},
-            json_file,
-            indent=2,
-        )
+        json.dump(result.to_file_index(), json_file, indent=2)
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Scans CSVs in the repo and writes the field report and file index."""
+    """Scan all CSVs under the repo root and write both reports."""
     root = resolve_root(argv)
     reports_dir = get_reports_dir()
 
     csv_files = find_csv_files(root)
-    stats = scan_all(csv_files, delim=DELIM)
+    result = scan_all(csv_files, delim=DELIM)
 
     csv_out = reports_dir / "eureka_fields.csv"
     json_out = reports_dir / "eureka_files.json"
-    write_field_report(stats, csv_out)
-    write_file_index(stats, json_out)
+    write_field_report(result, csv_out)
+    write_file_index(result, json_out)
 
     print(
         f"\nDone! Scanned {len(csv_files)} files in {root}. "
