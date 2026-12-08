@@ -26,14 +26,16 @@ RUN chown -R django:django /home/django
 # Change context to django user for remaining steps
 USER django
 
+# Copy application files to image, and ensure django user owns everything
+COPY --chown=django:django . .
+
 # Install UV
 COPY --from=ghcr.io/astral-sh/uv:0.12.1 /uv /uvx /bin/
 
 # "activate" the virtualenv
 ENV PATH="$UV_PROJECT_ENVIRONMENT/bin:$PATH"
 
-# Install requirements for this application
-COPY --chown=django:django pyproject.toml uv.lock ./
+# Install requirements for this application, via previously copied pyproject.toml and uv.lock.
 RUN --mount=type=cache,target=/home/django/.cache/uv,uid=${DJANGO_UID} \
     uv sync --locked --no-dev
 
