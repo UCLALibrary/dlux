@@ -338,6 +338,7 @@ class Record(
     title = dlux_fields.title.django
     parent = dlux_fields.parent.django
     sequence = dlux_fields.sequence.django
+    # NOTE: do NOT add polymorphic_ctype, django-polymorphic creates it automatically
 
     class Meta(
         BasicDescriptiveFields.Meta,
