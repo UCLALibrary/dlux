@@ -50,6 +50,23 @@ class TestImportRecord(TransactionTestCase):
         self.assertIsInstance(result, Work)
         self.assertEqual(result.title, row["Title"])
 
+    def test_imports_work_existing(self) -> None:
+        row = {
+            "Object Type": "Work",
+            "Item ARK": "ark:/123/abc",
+            "Parent ARK": "ark:/123/parent",
+            "Title": "New Title",
+        }
+
+        Record.objects.create(ark="ark:/123/abc", title="Old Title")
+
+        import_record(row)
+        result = Record.objects.get(ark=row["Item ARK"])
+
+        self.assertEqual(result, result)
+        self.assertIsInstance(result, Work)
+        self.assertEqual(result.title, "New Title")
+
 
 class TestMapFieldSimple(SimpleTestCase):
     def test_map_charfield(self) -> None:
