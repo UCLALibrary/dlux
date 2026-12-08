@@ -20,7 +20,7 @@ dependencies = [
 dev = [
     "beautifulsoup4>=4.15.0",
     "django-stubs>=6.0.7",
-    "pyright>=1.1.411",
+    "pyright[nodejs]>=1.1.411",
     "ruff>=0.15.20",
 ]
 

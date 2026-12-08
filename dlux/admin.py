@@ -41,6 +41,10 @@ def fieldsets_for_model(model: type[Record]) -> FieldsetSpec:
     """
     dlux_fields = model.get_dlux_fields(by_base_class=True)
 
+    # Don't try to make a "polymorphic_ctype" field in the form -- it's already baked into
+    # django_polymorphic's handling of the classes
+    dlux_fields["Record"].pop("polymorphic_ctype")
+
     fieldsets: FieldsetSpec = [
         (
             None,

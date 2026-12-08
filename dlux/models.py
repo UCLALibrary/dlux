@@ -338,6 +338,7 @@ class Record(
     title = dlux_fields.title.django
     parent = dlux_fields.parent.django
     sequence = dlux_fields.sequence.django
+    # NOTE: do NOT add polymorphic_ctype, django-polymorphic creates it automatically
 
     class Meta(
         BasicDescriptiveFields.Meta,
@@ -367,6 +368,10 @@ class Record(
     def __str__(self) -> str:
         """Return the record title as a user-friendly representation of the object."""
         return self.title
+
+    @overload
+    @classmethod
+    def get_dlux_fields(cls) -> DluxFieldsList: ...
 
     @overload
     @classmethod
@@ -427,7 +432,7 @@ class Record(
                     result[subcls.__name__] = {
                         field.name: result["Record"].pop(field.name)
                         for field in subcls._meta.get_fields()
-                        if field.name in result["Record"]
+                        if field.name in result["Record"] and field.name != "polymorphic_ctype"
                     }
 
             return result
