@@ -7,12 +7,14 @@ from those objects.
 
 from typing import TYPE_CHECKING
 
+from django.contrib.contenttypes.models import ContentType
 from django.core.validators import RegexValidator
 from django.db.models import (
     PROTECT,
     CharField,
     ForeignKey,
     IntegerField,
+    ManyToManyField,
     TextField,
 )
 
@@ -82,11 +84,11 @@ ark = DluxField(
 # model a record belongs to. We should not add it to the models manually. Not sure the best way to
 # handle it for import and indexing (AW 8/19/26); so leaving this commented out as a marker.
 
-# polymorphic_ctype = DluxField(
-#     django=ForeignKey(ContentType, on_delete=PROTECT),
-#     csv=["Object Type"],
-#     solr=["has_model_ssim"],
-# )
+polymorphic_ctype = DluxField(
+    django=ForeignKey(ContentType, on_delete=PROTECT),
+    csv=["Object Type"],
+    solr=["has_model_ssim"],
+)
 
 
 parent = DluxField(
@@ -1154,11 +1156,12 @@ recipient = DluxField(
 # TODO: Associated this with human_readable_related_record_title_ssm
 # and validate_related_record_titles()
 # https://github.com/UCLALibrary/feed_ursus/blob/main/feed_ursus/ursus_solr_record.py#L1252-L1277
+
 related_record = DluxField(
-    django=ArrayField(
-        TextField(),
+    django=ManyToManyField(
+        to="self",
+        symmetrical=True,
         blank=True,
-        default=list,
     ),
     csv=["Related Records"],
     solr=["related_record_ssm"],

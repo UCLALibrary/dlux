@@ -370,7 +370,11 @@ class Record(
 
     @overload
     @classmethod
-    def get_dlux_fields(cls, by_base_class: Literal[False] = False) -> DluxFieldsList: ...
+    def get_dlux_fields(cls) -> DluxFieldsList: ...
+
+    @overload
+    @classmethod
+    def get_dlux_fields(cls, by_base_class: Literal[False]) -> DluxFieldsList: ...
 
     @overload
     @classmethod
@@ -427,7 +431,7 @@ class Record(
                     result[subcls.__name__] = {
                         field.name: result["Record"].pop(field.name)
                         for field in subcls._meta.get_fields()
-                        if field.name in result["Record"]
+                        if field.name in result["Record"] and field.name != "polymorphic_ctype"
                     }
 
             return result

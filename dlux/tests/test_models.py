@@ -105,6 +105,7 @@ class TestBaseDluxRecord(SimpleTestCase):
             "parent": dlux_fields.parent,
             "photographer": dlux_fields.photographer,
             "place_of_origin": dlux_fields.place_of_origin,
+            "polymorphic_ctype": dlux_fields.polymorphic_ctype,
             "preservation_copy": dlux_fields.preservation_copy,
             "printer": dlux_fields.printer,
             "printmaker": dlux_fields.printmaker,
@@ -158,6 +159,7 @@ class TestBaseDluxRecord(SimpleTestCase):
                 "parent": dlux_fields.parent,
                 "ark": dlux_fields.ark,
                 "title": dlux_fields.title,
+                "polymorphic_ctype": dlux_fields.polymorphic_ctype,
             },
             "BasicDescriptiveFields": {
                 "caption": dlux_fields.caption,
