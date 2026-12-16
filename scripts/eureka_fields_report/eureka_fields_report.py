@@ -4,28 +4,52 @@ For each column name found across all files, it shows how many files use that co
 how many non-empty values it contains, how many distinct values exist,
 the length of the longest value,
 and whether it uses the multi-value delimiter.
+
+Also writes a JSON index mapping each field to the files that use it.
 """
 
+import argparse
 import csv
 import json
 import sys
 from dataclasses import dataclass, field
 from io import TextIOWrapper
 from pathlib import Path
+import chardet
 
 # Constants - change as needed
 SCAN_DIRS = {"checked_out", "in_progress", "done", "metadata_reload"}
 DELIM = "|~|"
 
 # Input
-def resolve_root(argv: list[str] | None = None) -> Path:
-    """Asks user to provide absolute path to local Eureka repo."""
-    argv = sys.argv[1:] if argv is None else argv
-    if argv:
-        folder = argv[0].strip()
-    else:
-        folder = input("\nEnter the path to your local eureka repo: ").strip()
-    return Path(folder).resolve()
+def get_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Returns the command-line arguments for this program.
+
+    :return argparse.Namespace: The parsed CLI arguments.
+    """
+    parser = argparse.ArgumentParser(
+        description="Scan CSV files in a local Eureka repo and build a metadata fields report."
+    )
+    parser.add_argument(
+        "--repo_path",
+        help="Path to your local Eureka repo.",
+        required=True,
+        type=str,
+    )
+    return parser.parse_args(argv)
+
+
+def resolve_root(args: argparse.Namespace) -> Path:
+    """Resolves and validates the repo path from the parsed CLI arguments.
+
+    Raises SystemExit with a clear message if the path does not exist or is not a directory.
+    """
+    root = Path(args.repo_path).resolve()
+    if not root.exists():
+        raise SystemExit(f"error: repo path does not exist: {root}")
+    if not root.is_dir():
+        raise SystemExit(f"error: repo path is not a directory: {root}")
+    return root
 
 
 def get_reports_dir() -> Path:
@@ -37,22 +61,28 @@ def get_reports_dir() -> Path:
 
 # CSV encoding detection
 def open_text(path: Path) -> TextIOWrapper:
-    """Detects encoding of a file.
+    """Uses chardet to detect the encoding from a sample of the file.
 
-    If the encoding is not UTF-8, lists the encoding and filename.
-
-    Returns a file object for reading the file,
-    with correct encoding set.
+    Notes uncertain or non-UTF-8 encodings in the CLI output and defaults to utf-8-sig when detection is ambiguous.
     """
     with open(path, "rb") as f:
-        head = f.read(4096)
-    if head.startswith(b"\xff\xfe") or head.startswith(b"\xfe\xff"):
-        print(f"\n[utf-16] {path}", file=sys.stderr)
-        return open(path, "r", encoding="utf-16", errors="replace", newline="")
-    if b"\x00" in head:
-        print(f"\n[utf-16-le] {path}", file=sys.stderr)
-        return open(path, "r", encoding="utf-16-le", errors="replace", newline="")
-    return open(path, "r", encoding="utf-8-sig", errors="replace", newline="")
+        raw = f.read(4096)
+    detection = chardet.detect(raw)
+    encoding = detection.get("encoding") or "utf-8"
+    confidence = detection.get("confidence") or 0.0
+
+    normalized = encoding.lower().replace("-", "")
+    is_utf8 = normalized in ("utf8", "ascii")
+    is_reliable = confidence >= 0.5
+
+    if not is_utf8 or not is_reliable:
+        print(
+            f"\n[{encoding} {confidence:.0%}] {path}",
+            file=sys.stderr,
+        )
+    if is_utf8 or not is_reliable:
+        encoding = "utf-8-sig"
+    return open(path, "r", encoding=encoding, errors="replace", newline="")
 
 
 # Scans data model
@@ -92,8 +122,12 @@ class ScanResult:
     fields: dict[str, FieldStats] = field(default_factory=dict)
     file_index: dict[str, FieldFileInfo] = field(default_factory=dict)
 
-    def record_file(self, path: Path, header: list[str]) -> None:
-        """Identifies a file's header, counting each distinct column once."""
+    def record_file(self, root: Path, path: Path, header: list[str]) -> None:
+        """Identifies a file's header, counting each distinct column once.
+
+        Paths are stored relative to the root directory.
+        """
+        rel_path = str(path.relative_to(root))
         seen = set()
         for name in header:
             if name not in self.fields:
@@ -101,7 +135,7 @@ class ScanResult:
                 self.file_index[name] = FieldFileInfo()
             if name not in seen:
                 self.fields[name].record_file()
-                self.file_index[name].files.append(str(path))
+                self.file_index[name].files.append(rel_path)
                 seen.add(name)
 
     def observe_row(self, header: list[str], row: list[str], delim: str) -> None:
@@ -144,29 +178,25 @@ def find_csv_files(root: Path, scan_dirs: set[str] = SCAN_DIRS) -> list[Path]:
     ]
 
 
-def scan_csv(path: Path, result: ScanResult, delim: str = DELIM) -> None:
+def scan_csv(root: Path, path: Path, result: ScanResult, delim: str = DELIM) -> None:
     """Scan one CSV file, recording its header and each row into 'result'."""
     with open_text(path) as f:
         reader = csv.reader(f)
         header = next(reader, None)
         if header is None:
             return  # empty file - nothing to count
-        result.record_file(path, header)
+        result.record_file(root, path, header)
         for row in reader:
             result.observe_row(header, row, delim)
 
 
-def scan_all(csv_files: list[Path], delim: str = DELIM) -> ScanResult:
-    """Scans CSV files and returns the aggregated result.
-
-    Everything about scan policy lives here: the progress message,
-    the per-file loop, and error handling.
-    """
+def scan_all(root: Path, csv_files: list[Path], delim: str = DELIM) -> ScanResult:
+    """Runs a scan on each file, logging any file errors."""
     result = ScanResult()
     print(f"\nScanning {len(csv_files)} csv files", file=sys.stderr)
     for path in csv_files:
         try:
-            scan_csv(path, result, delim=delim)
+            scan_csv(root, path, result, delim=delim)
         except Exception as e:
             print(f"[error] {path}: {e}", file=sys.stderr)
     return result
@@ -198,11 +228,12 @@ def write_file_index(result: ScanResult, out_path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     """Scan all CSVs under the repo root and write both reports."""
-    root = resolve_root(argv)
+    args = get_args(argv)
+    root = resolve_root(args)
     reports_dir = get_reports_dir()
 
     csv_files = find_csv_files(root)
-    result = scan_all(csv_files, delim=DELIM)
+    result = scan_all(root, csv_files, delim=DELIM)
 
     csv_out = reports_dir / "eureka_fields.csv"
     json_out = reports_dir / "eureka_files.json"
