@@ -20,42 +20,77 @@ from dlux.fields import DluxField
 DluxFieldsList = dict[str, DluxField]
 DluxFieldsByBaseClass = dict[str, DluxFieldsList]
 
+# Don't require docstrings for these  organizational classes
+# ruff: disable[D101, D106]
+
 
 class BasicDescriptiveFields(PolymorphicModel):
-    """Basic descriptive fields for all dlux record types."""
-
     class Meta(PolymorphicModel.Meta):
-        """Django model Meta options.
-
-        see:
-        https://docs.djangoproject.com/en/5.2/ref/models/options/
-        """
-
         abstract = True
 
     caption = dlux_fields.caption.django
-    creator = dlux_fields.creator.django
     description = dlux_fields.description.django
     genre = dlux_fields.genre.django
     inscription = dlux_fields.inscription.django
     language = dlux_fields.language.django
-    photographer = dlux_fields.photographer.django
-    publisher = dlux_fields.publisher.django
     resource_type = dlux_fields.resource_type.django
     subject = dlux_fields.subject.django
     subject_topic = dlux_fields.subject_topic.django
 
 
-class DateInfoFields(PolymorphicModel):
-    """Date-related fields for all dlux record types."""
-
+class CommonAgents(PolymorphicModel):
     class Meta(PolymorphicModel.Meta):
-        """Django model Meta options.
+        abstract = True
+        verbose_name = "commonly used creators and other agents"
 
-        see:
-        https://docs.djangoproject.com/en/5.2/ref/models/options/
-        """
+    creator = dlux_fields.creator.django
+    photographer = dlux_fields.photographer.django
+    publisher = dlux_fields.publisher.django
 
+
+class ManuscriptAgents(PolymorphicModel):
+    class Meta(PolymorphicModel.Meta):
+        abstract = True
+        verbose_name = "manuscript-focused creators and agents"
+
+    calligrapher = dlux_fields.calligrapher.django
+    commentator = dlux_fields.commentator.django
+    illuminator = dlux_fields.illuminator.django
+    rubricator = dlux_fields.rubricator.django
+    scribe = dlux_fields.scribe.django
+
+
+class AdditionalAgents(PolymorphicModel):
+    class Meta(PolymorphicModel.Meta):
+        abstract = True
+        verbose_name = "additional creators and agents"
+
+    architect = dlux_fields.architect.django
+    arranger = dlux_fields.arranger.django
+    artist = dlux_fields.artist.django
+    author = dlux_fields.author.django
+    cartographer = dlux_fields.cartographer.django
+    composer = dlux_fields.composer.django
+    director = dlux_fields.director.django
+    editor = dlux_fields.editor.django
+    engraver = dlux_fields.engraver.django
+    host = dlux_fields.host.django
+    illustrator = dlux_fields.illustrator.django
+    interviewee = dlux_fields.interviewee.django
+    interviewer = dlux_fields.interviewer.django
+    librettist = dlux_fields.librettist.django
+    lyricist = dlux_fields.lyricist.django
+    musician = dlux_fields.musician.django
+    printer = dlux_fields.printer.django
+    printmaker = dlux_fields.printmaker.django
+    producer = dlux_fields.producer.django
+    recipient = dlux_fields.recipient.django
+    researcher = dlux_fields.researcher.django
+    translator = dlux_fields.translator.django
+
+
+class DateInfoFields(PolymorphicModel):
+    class Meta(PolymorphicModel.Meta):
         abstract = True
 
     date_created = dlux_fields.date_created.django
@@ -63,15 +98,7 @@ class DateInfoFields(PolymorphicModel):
 
 
 class DigitalAssetFields(PolymorphicModel):
-    """Digital asset fields for all dlux record types."""
-
     class Meta(PolymorphicModel.Meta):
-        """Django model Meta options.
-
-        see:
-        https://docs.djangoproject.com/en/5.2/ref/models/options/
-        """
-
         abstract = True
 
     access_copy = dlux_fields.access_copy.django
@@ -82,15 +109,7 @@ class DigitalAssetFields(PolymorphicModel):
 
 
 class LibraryInfoFields(PolymorphicModel):
-    """Library-related fields for all dlux record types."""
-
     class Meta(PolymorphicModel.Meta):
-        """Django model Meta options.
-
-        see:
-        https://docs.djangoproject.com/en/5.2/ref/models/options/
-        """
-
         abstract = True
 
     archival_collection_box = dlux_fields.archival_collection_box.django
@@ -110,15 +129,7 @@ class LibraryInfoFields(PolymorphicModel):
 
 
 class PhysicalMediaFields(PolymorphicModel):
-    """Physical media fields for all dlux record types."""
-
     class Meta(PolymorphicModel.Meta):
-        """Django model Meta options.
-
-        see:
-        https://docs.djangoproject.com/en/5.2/ref/models/options/
-        """
-
         abstract = True
 
     binding_condition = dlux_fields.binding_condition.django
@@ -151,15 +162,7 @@ class PhysicalMediaFields(PolymorphicModel):
 
 
 class GeographicFields(PolymorphicModel):
-    """Geographic data fields for all dlux record types."""
-
     class Meta(PolymorphicModel.Meta):
-        """Django model Meta options.
-
-        see:
-        https://docs.djangoproject.com/en/5.2/ref/models/options/
-        """
-
         abstract = True
 
     latitude = dlux_fields.latitude.django
@@ -194,53 +197,20 @@ class GeographicFields(PolymorphicModel):
 
 
 class ExtraDescriptiveFields(PolymorphicModel):
-    """Extra descriptive fields for all dlux record types."""
-
     class Meta(PolymorphicModel.Meta):
-        """Django model Meta options.
-
-        see:
-        https://docs.djangoproject.com/en/5.2/ref/models/options/
-        """
-
         abstract = True
 
     alternative_title = dlux_fields.alternative_title.django
-    architect = dlux_fields.architect.django
-    arranger = dlux_fields.arranger.django
-    artist = dlux_fields.artist.django
     associated_name = dlux_fields.associated_name.django
-    author = dlux_fields.author.django
-    calligrapher = dlux_fields.calligrapher.django
-    cartographer = dlux_fields.cartographer.django
     collector = dlux_fields.collector.django
     colophon = dlux_fields.colophon.django
-    commentator = dlux_fields.commentator.django
-    composer = dlux_fields.composer.django
     contributor = dlux_fields.contributor.django
     descriptive_title = dlux_fields.descriptive_title.django
-    director = dlux_fields.director.django
     edition = dlux_fields.edition.django
-    editor = dlux_fields.editor.django
-    engraver = dlux_fields.engraver.django
-    illuminator = dlux_fields.illuminator.django
-    illustrator = dlux_fields.illustrator.django
-    interviewee = dlux_fields.interviewee.django
-    interviewer = dlux_fields.interviewer.django
-    librettist = dlux_fields.librettist.django
-    lyricist = dlux_fields.lyricist.django
-    musician = dlux_fields.musician.django
     named_subject = dlux_fields.named_subject.django
     place_of_origin = dlux_fields.place_of_origin.django
-    printer = dlux_fields.printer.django
-    printmaker = dlux_fields.printmaker.django
-    producer = dlux_fields.producer.django
     provenance = dlux_fields.provenance.django
-    recipient = dlux_fields.recipient.django
-    researcher = dlux_fields.researcher.django
     rights_holder = dlux_fields.rights_holder.django
-    rubricator = dlux_fields.rubricator.django
-    scribe = dlux_fields.scribe.django
     script = dlux_fields.script.django
     script_note = dlux_fields.script_note.django
     series = dlux_fields.series.django
@@ -249,10 +219,48 @@ class ExtraDescriptiveFields(PolymorphicModel):
     subject_temporal = dlux_fields.subject_temporal.django
     summary = dlux_fields.summary.django
     table_of_contents = dlux_fields.table_of_contents.django
-    translator = dlux_fields.translator.django
     uniform_title = dlux_fields.uniform_title.django
     writing_system = dlux_fields.writing_system.django
 
+
+class UnsortedFields(PolymorphicModel):
+    class Meta(PolymorphicModel.Meta):
+        abstract = True
+
+    citation_source = dlux_fields.citation_source.django
+    content_disclaimer = dlux_fields.content_disclaimer.django
+    contents_note = dlux_fields.contents_note.django
+    contents = dlux_fields.contents.django
+    delivery = dlux_fields.delivery.django
+    electronic_locator = dlux_fields.electronic_locator.django
+    explicit = dlux_fields.explicit.django
+    featured_image = dlux_fields.featured_image.django
+    features = dlux_fields.features.django
+    foliation = dlux_fields.foliation.django
+    hand_note = dlux_fields.hand_note.django
+    history = dlux_fields.history.django
+    identifier = dlux_fields.identifier.django
+    iiif_range = dlux_fields.iiif_range.django
+    iiif_text_direction = dlux_fields.iiif_text_direction.django
+    illustrations_note = dlux_fields.illustrations_note.django
+    image_count = dlux_fields.image_count.django
+    incipit = dlux_fields.incipit.django
+    license = dlux_fields.license.django
+    masthead_parameters = dlux_fields.masthead_parameters.django
+    note_admin = dlux_fields.note_admin.django
+    note = dlux_fields.note.django
+    oai_set = dlux_fields.oai_set.django
+    other_versions = dlux_fields.other_versions.django
+    related_record = dlux_fields.related_record.django
+    related_to = dlux_fields.related_to.django
+    representative_image = dlux_fields.representative_image.django
+    resp_statement = dlux_fields.resp_statement.django
+    support = dlux_fields.support.django
+    tagline = dlux_fields.tagline.django
+    visibility = dlux_fields.visibility.django
+
+
+# ruff: enable[D101]
 
 #
 #   A single concrete model to represent all our data in the db.
@@ -261,12 +269,16 @@ class ExtraDescriptiveFields(PolymorphicModel):
 
 class Record(
     BasicDescriptiveFields,
+    CommonAgents,
+    ManuscriptAgents,
+    AdditionalAgents,
     DateInfoFields,
     DigitalAssetFields,
     GeographicFields,
     LibraryInfoFields,
     PhysicalMediaFields,
     ExtraDescriptiveFields,
+    UnsortedFields,
 ):
     """A dlux record.
 
@@ -294,12 +306,16 @@ class Record(
 
     class Meta(
         BasicDescriptiveFields.Meta,
+        CommonAgents.Meta,
+        ManuscriptAgents.Meta,
+        AdditionalAgents.Meta,
         DateInfoFields.Meta,
         DigitalAssetFields.Meta,
         GeographicFields.Meta,
         LibraryInfoFields.Meta,
         PhysicalMediaFields.Meta,
         ExtraDescriptiveFields.Meta,
+        UnsortedFields.Meta,
     ):
         """Django model Meta options.
 
@@ -376,7 +392,8 @@ class Record(
 
             for subcls in Record.__bases__:
                 if issubclass(subcls, Model) and subcls.__name__:
-                    result[subcls.__name__] = {
+                    verbose_name = str(subcls._meta.verbose_name) or subcls.__name__
+                    result[verbose_name.title()] = {
                         field.name: result["Record"].pop(field.name)
                         for field in subcls._meta.get_fields()
                         if field.name in result["Record"]

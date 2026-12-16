@@ -10,7 +10,6 @@ words, avoid naming specific fields in this file – put that information in dlu
 a way to pull it in here.
 """
 
-import re
 from typing import Any, override
 
 from django.contrib import admin
@@ -51,7 +50,7 @@ def fieldsets_for_model(model: type[Record]) -> FieldsetSpec:
     for model_name, fields in dlux_fields.items():
         fieldsets.append(
             (
-                re.sub(r"(?<!^)(?=[A-Z])", " ", model_name),  # Convert camel to title case
+                model_name,
                 {
                     "classes": ["collapse"],
                     "fields": list(fields.keys()),
