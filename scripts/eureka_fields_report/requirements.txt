@@ -1,2 +1,0 @@
-# Runtime dependencies for eureka_fields_report.py
-chardet>=5.0.0

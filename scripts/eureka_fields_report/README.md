@@ -16,11 +16,6 @@ Clone the Eureka repository:
 git clone https://github.com/UCLALibrary/eureka.git
 ```
 
-Dependency:
-```
-pip install -r requirements.txt
-```
-
 ## Usage
 
 Run:
