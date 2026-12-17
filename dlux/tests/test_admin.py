@@ -10,6 +10,9 @@ class TestFieldsetsForModel(SimpleTestCase):
         expected = [
             None,
             "Basic Descriptive Fields",
+            "Commonly Used Creators And Other Agents",
+            "Manuscript-Focused Creators And Agents",
+            "Additional Creators And Agents",
             "Date Info Fields",
             "Digital Asset Fields",
             "Geographic Fields",
@@ -19,7 +22,7 @@ class TestFieldsetsForModel(SimpleTestCase):
             "Unsorted Fields",
         ]
 
-        self.assertEqual(result, expected)
+        self.assertEqual(expected, result)
 
     def test_collection_no_parent(self) -> None:
         result = fieldsets_for_model(Collection)
