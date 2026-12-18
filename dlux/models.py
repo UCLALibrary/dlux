@@ -326,6 +326,7 @@ class Record(
         https://docs.djangoproject.com/en/5.2/ref/models/options/
         """
 
+        verbose_name = "Record"  # Otherwise it seems to inherit from a parent class
         constraints = [
             UniqueConstraint(
                 fields=["parent", "sequence"],
