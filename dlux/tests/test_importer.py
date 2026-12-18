@@ -15,8 +15,8 @@ from dlux.models import Collection, Record, Work
 
 class TestImportCsv(TransactionTestCase):
     def test_imports_capostcards_csvs(self) -> None:
-        import_csv(str(settings.BASE_DIR / "capostcards-collection.csv"))
-        import_csv(str(settings.BASE_DIR / "capostcards-simple.csv"))
+        import_csv(str(settings.BASE_DIR / "fixtures/capostcards-collection.csv"))
+        import_csv(str(settings.BASE_DIR / "fixtures/capostcards-simple.csv"))
 
         self.assertEqual(Collection.objects.count(), 1)
         self.assertEqual(Work.objects.count(), 20)
