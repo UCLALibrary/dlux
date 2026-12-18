@@ -304,6 +304,9 @@ class Record(
     parent = dlux_fields.parent.django
     sequence = dlux_fields.sequence.django
 
+    # NOTE: polymorphic_ctype would also go here, but it should not be added explicitly because
+    # django-polymorphic creates it automatically
+
     class Meta(
         BasicDescriptiveFields.Meta,
         CommonAgents.Meta,
@@ -323,6 +326,7 @@ class Record(
         https://docs.djangoproject.com/en/5.2/ref/models/options/
         """
 
+        verbose_name = "Record"  # Otherwise it seems to inherit from a parent class
         constraints = [
             UniqueConstraint(
                 fields=["parent", "sequence"],
@@ -335,6 +339,10 @@ class Record(
     def __str__(self) -> str:
         """Return the record title as a user-friendly representation of the object."""
         return self.title
+
+    @overload
+    @classmethod
+    def get_dlux_fields(cls) -> DluxFieldsList: ...
 
     @overload
     @classmethod
@@ -396,7 +404,7 @@ class Record(
                     result[verbose_name.title()] = {
                         field.name: result["Record"].pop(field.name)
                         for field in subcls._meta.get_fields()
-                        if field.name in result["Record"]
+                        if field.name in result["Record"] and field.name != "polymorphic_ctype"
                     }
 
             return result

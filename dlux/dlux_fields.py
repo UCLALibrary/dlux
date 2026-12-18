@@ -13,8 +13,10 @@ from django.db.models import (
     CharField,
     ForeignKey,
     IntegerField,
+    ManyToManyField,
     TextField,
 )
+from polymorphic.models import PolymorphicModel
 
 from dlux.choices import (
     IIIF_TEXT_DIRECTION_CHOICES,
@@ -79,14 +81,14 @@ ark = DluxField(
 )
 
 # polymorphic_ctype gets created automatically by django-polymorphic to keep track of which proxy
-# model a record belongs to. We should not add it to the models manually. Not sure the best way to
-# handle it for import and indexing (AW 8/19/26); so leaving this commented out as a marker.
+# model a record belongs to. We need to define it here support the importing and indexing, but
+# unlike other fields in should not be added to the classes in `dlux/models.py`.
 
-# polymorphic_ctype = DluxField(
-#     django=ForeignKey(ContentType, on_delete=PROTECT),
-#     csv=["Object Type"],
-#     solr=["has_model_ssim"],
-# )
+polymorphic_ctype = DluxField(
+    django=PolymorphicModel.polymorphic_ctype,
+    csv=["Object Type"],
+    solr=["has_model_ssim"],
+)
 
 
 parent = DluxField(
@@ -1154,11 +1156,12 @@ recipient = DluxField(
 # TODO: Associated this with human_readable_related_record_title_ssm
 # and validate_related_record_titles()
 # https://github.com/UCLALibrary/feed_ursus/blob/main/feed_ursus/ursus_solr_record.py#L1252-L1277
+
 related_record = DluxField(
-    django=ArrayField(
-        TextField(),
+    django=ManyToManyField(
+        to="self",
+        symmetrical=True,
         blank=True,
-        default=list,
     ),
     csv=["Related Records"],
     solr=["related_record_ssm"],

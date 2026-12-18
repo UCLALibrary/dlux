@@ -222,7 +222,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field[_ST,
         blank: bool = ...,
         null: bool = ...,
         db_index: bool = ...,
-        default: Any = ...,
+        default: object = ...,
         db_default: type[NOT_PROVIDED] | Expression | _ST = ...,  # pyright: ignore[reportInvalidTypeVarUse]
         editable: bool = ...,
         auto_created: bool = ...,

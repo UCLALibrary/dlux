@@ -29,11 +29,9 @@ if [ "$DJANGO_RUN_ENV" = "dev" ]; then
 
   ##### FIXTURES: Enable and add as needed. #####
   # Load fixtures, only in dev environment.
-  python manage.py loaddata sample_data.json
+  python manage.py import_csv ./fixtures/capostcards-collection.csv fixtures/capostcards-simple.csv
   ##### END FIXTURES #####
-fi
 
-if [ "$DJANGO_RUN_ENV" = "dev" ]; then
   python manage.py runserver 0.0.0.0:8000
 else
   # Build static files directory, starting fresh each time - do we really need this?
