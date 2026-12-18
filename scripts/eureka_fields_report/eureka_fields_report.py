@@ -71,18 +71,17 @@ def open_text(path: Path) -> TextIOWrapper:
     with open(path, "rb") as f:
         raw = f.read(4096)
     detection = chardet.detect(raw)
+    confidence = detection.get("confidence", 0.0)
+    # chardet.detect() returns chardet.ResultDict, which defines
+    # encoding: Optional[str]. Use get() or str to help type checker
+    # understand this is always str.
     encoding = detection.get("encoding") or "utf-8"
-    confidence = detection.get("confidence") or 0.0
-
     normalized = encoding.lower().replace("-", "")
     is_utf8 = normalized in ("utf8", "ascii")
     is_reliable = confidence >= 0.5
 
     if not is_utf8 or not is_reliable:
-        print(
-            f"\n[{encoding} {confidence:.0%}] {path}",
-            file=sys.stderr,
-        )
+        print(f"Encoding warning: {encoding} ({confidence:.0%}): {path}")
     if is_utf8 or not is_reliable:
         encoding = "utf-8-sig"
     return open(path, "r", encoding=encoding, errors="replace", newline="")
@@ -198,7 +197,7 @@ def scan_csv(root: Path, path: Path, result: ScanResult, delim: str = DELIM) -> 
 def scan_all(root: Path, csv_files: list[Path], delim: str = DELIM) -> ScanResult:
     """Runs a scan on each file, logging any file errors."""
     result = ScanResult()
-    print(f"\nScanning {len(csv_files)} csv files", file=sys.stderr)
+    print(f"Scanning {len(csv_files)} CSV files... please wait.")
     for path in csv_files:
         try:
             scan_csv(root, path, result, delim=delim)
@@ -245,11 +244,8 @@ def main(argv: list[str] | None = None) -> None:
     write_field_report(result, csv_out)
     write_file_index(result, json_out)
 
-    print(
-        f"\nDone! Scanned {len(csv_files)} files in {root}. "
-        f"{csv_out.name} & {json_out.name} were saved to {reports_dir}",
-        file=sys.stderr,
-    )
+    print(f"\nDone! Scanned {len(csv_files)} files in {root}.")
+    print(f"{csv_out.name} & {json_out.name} were saved to {reports_dir}")
 
 
 if __name__ == "__main__":
