@@ -115,6 +115,7 @@ dependencies = [
     { name = "django-stubs-ext" },
     { name = "gunicorn" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "pyright", extra = ["nodejs"] },
     { name = "python-dateutil" },
     { name = "whitenoise" },
 ]
@@ -136,6 +137,7 @@ requires-dist = [
     { name = "django-stubs-ext", specifier = ">=6.0.7" },
     { name = "gunicorn", specifier = ">=26.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.4" },
+    { name = "pyright", extras = ["nodejs"], specifier = ">=1.1.411" },
     { name = "python-dateutil", specifier = ">=2.9.0.post0" },
     { name = "whitenoise", specifier = ">=6.12.0" },
 ]
