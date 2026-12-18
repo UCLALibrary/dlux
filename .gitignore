@@ -218,4 +218,4 @@ __marimo__/
 !externalsecret.yaml
 
 # Script outputs
-**/eureka_fields_report/
+**/eureka_fields_report/reports/
