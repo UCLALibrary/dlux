@@ -95,7 +95,7 @@ class FieldStats:
 
     files_with_field: int = 0
     non_empty_values: int = 0
-    distinct_values: set[str] = field(default_factory=set)
+    distinct_values: set[str] = field(default_factory=set[str])
     max_value_length: int = 0
     uses_delimiter: bool = False
 
@@ -119,15 +119,15 @@ class FieldStats:
 class FieldFileInfo:
     """Tracks which files use each field (JSON index)."""
 
-    files: list[str] = field(default_factory=list)
+    files: list[str] = field(default_factory=list[str])
 
 
 @dataclass
 class ScanResult:
     """The single object passed to every report writer."""
 
-    fields: dict[str, FieldStats] = field(default_factory=dict)
-    file_index: dict[str, FieldFileInfo] = field(default_factory=dict)
+    fields: dict[str, FieldStats] = field(default_factory=dict[str, FieldStats])
+    file_index: dict[str, FieldFileInfo] = field(default_factory=dict[str, FieldFileInfo])
 
     def record_file(self, root: Path, path: Path, header: list[str]) -> None:
         """Identifies a file's header, counting each distinct column once.
@@ -135,7 +135,7 @@ class ScanResult:
         Paths are stored relative to the root directory.
         """
         rel_path = str(path.relative_to(root))
-        seen = set()
+        seen: set[str] = set()
         for name in header:
             if name not in self.fields:
                 self.fields[name] = FieldStats()
