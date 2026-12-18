@@ -8,6 +8,7 @@ from typing import Any
 from django.apps import apps
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import CharField, Field, ForeignKey, ManyToManyField, TextField
+from polymorphic.models import PolymorphicModel
 
 from dlux.fields import ArrayField
 from dlux.models import Record
@@ -19,7 +20,7 @@ MARC_SYMBOL_INITIAL_OR_FINAL = re.compile(r"(^\$[a-z] )|( \$[a-z]$)")
 DLUX_FIELDS = Record.get_dlux_fields()
 CSV_ALIAS_MAP: dict[str, str] = {
     alias: field_name
-    for field_name, dlux_field in Record.get_dlux_fields().items()
+    for field_name, dlux_field in DLUX_FIELDS.items()
     if not isinstance(dlux_field.csv, Callable)
     for alias in dlux_field.csv
 }
@@ -70,7 +71,6 @@ def import_record(row: dict[str | Any, str | Any]) -> None:
 
         except Exception as e:
             unprocessed[column_header] = input, e
-
     Record.objects.update_or_create(ark=mapped_data.pop("ark"), defaults=mapped_data)
 
 
@@ -100,12 +100,23 @@ def map_field(
                 return []
             return [parse_string(django_field, item) for item in input.split("|~|")]
 
+        # For relational fields, the csv cell is assumed to contain a unique identifier used to look
+        # up (or create) related records. How to interpret that identifier and perform the lookup
+        # depends on the type of the .
+
         case ForeignKey() as field if issubclass(field.related_model, Record):
+            # If the related_model is another Record (e.g. ark), assume
+            # then look up or create the linked record by ark.
+
             if not input:
                 return None
             return Record.objects.get_or_create(ark=input, defaults=CREATED_RECORD_DEFAULTS)[0]
 
-        case ForeignKey() as field if field.related_model is ContentType:
+        case PolymorphicModel.polymorphic_ctype:
+            # polymorphic_ctype is a ForeignKey to Django's ContentType model. ContentTypes are
+            # database records that django creates for each model (including proxy models) in our
+            # site. Look up by class name.
+
             if not input:
                 return None
 
@@ -118,6 +129,9 @@ def map_field(
             field.related_model == "self"  # pyright: ignore[reportUnnecessaryComparison]
             or issubclass(field.related_model, Record)
         ):
+            # E.g. parent_ark, related_record; look up by ark. Similar to the case statement above
+            # for a ForeignKey to Record.
+
             if not input:
                 return []
             return [

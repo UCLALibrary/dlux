@@ -7,7 +7,6 @@ from those objects.
 
 from typing import TYPE_CHECKING
 
-from django.contrib.contenttypes.models import ContentType
 from django.core.validators import RegexValidator
 from django.db.models import (
     PROTECT,
@@ -17,6 +16,7 @@ from django.db.models import (
     ManyToManyField,
     TextField,
 )
+from polymorphic.models import PolymorphicModel
 
 from dlux.choices import (
     IIIF_TEXT_DIRECTION_CHOICES,
@@ -81,11 +81,11 @@ ark = DluxField(
 )
 
 # polymorphic_ctype gets created automatically by django-polymorphic to keep track of which proxy
-# model a record belongs to. We should not add it to the models manually. Not sure the best way to
-# handle it for import and indexing (AW 8/19/26); so leaving this commented out as a marker.
+# model a record belongs to. We need to define it here support the importing and indexing, but
+# unlike other fields in should not be added to the classes in `dlux/models.py`.
 
 polymorphic_ctype = DluxField(
-    django=ForeignKey(ContentType, on_delete=PROTECT),
+    django=PolymorphicModel.polymorphic_ctype,
     csv=["Object Type"],
     solr=["has_model_ssim"],
 )
