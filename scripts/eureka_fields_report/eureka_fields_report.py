@@ -15,11 +15,13 @@ import sys
 from dataclasses import dataclass, field
 from io import TextIOWrapper
 from pathlib import Path
+
 import chardet
 
 # Constants - change as needed
 SCAN_DIRS = {"checked_out", "in_progress", "done", "metadata_reload"}
 DELIM = "|~|"
+
 
 # Input
 def get_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -63,7 +65,8 @@ def get_reports_dir() -> Path:
 def open_text(path: Path) -> TextIOWrapper:
     """Uses chardet to detect the encoding from a sample of the file.
 
-    Notes uncertain or non-UTF-8 encodings in the CLI output and defaults to utf-8-sig when detection is ambiguous.
+    Notes uncertain or non-UTF-8 encodings in the CLI output and defaults to utf-8-sig
+    when detection is ambiguous.
     """
     with open(path, "rb") as f:
         raw = f.read(4096)
@@ -105,6 +108,10 @@ class FieldStats:
             self.uses_delimiter = True
 
     def record_file(self) -> None:
+        """Increment the counter of files found to have the current field.
+
+        The field itself is tracked as a key in `ScanResult.fields`.
+        """
         self.files_with_field += 1
 
 
@@ -161,9 +168,7 @@ class ScanResult:
 
     def to_file_index(self) -> dict[str, list[str]]:
         """Mapping of field name to sorted list of files using it."""
-        return {
-            name: sorted(info.files) for name, info in sorted(self.file_index.items())
-        }
+        return {name: sorted(info.files) for name, info in sorted(self.file_index.items())}
 
 
 # Scanning repo
