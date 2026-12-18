@@ -1,6 +1,6 @@
 """Load metadata records from csv."""
 
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, cast, override
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -21,10 +21,11 @@ class Command(BaseCommand):
 
     @override
     def add_arguments(self, parser: "CommandParser") -> None:
-        parser.add_argument("files", nargs="+", type=int)
+        parser.add_argument("files", nargs="+", type=str)
 
     @transaction.atomic
     @override
-    def handle(self, *args: str, **options: object) -> None:
-        for file in args:
+    def handle(self, *args: object, **options: object) -> None:
+        files = cast(list[str], options["files"])
+        for file in files:
             import_csv(file)

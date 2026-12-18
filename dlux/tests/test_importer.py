@@ -1,5 +1,8 @@
+from unittest.mock import Mock, call, patch
+
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.core.management import call_command
 from django.test import SimpleTestCase, TransactionTestCase
 
 from dlux import dlux_fields
@@ -11,6 +14,15 @@ from dlux.importer import (
     parse_string,
 )
 from dlux.models import Collection, Record, Work
+
+
+class TestImportCsvCommand(TransactionTestCase):
+    @patch("dlux.management.commands.import_csv.import_csv")
+    def test_imports_each_file_argument(self, mock_import_csv: Mock) -> None:
+        call_command("import_csv", "first.csv", "second.csv")
+
+        mock_import_csv.assert_has_calls([call("first.csv"), call("second.csv")])
+        self.assertEqual(mock_import_csv.call_count, 2)
 
 
 class TestImportCsv(TransactionTestCase):
